@@ -440,3 +440,16 @@ ancestor's draft. After rendering, `finish-workspace-export` takes the source
 the source draft only if it still matches the published revision. The original
 saved output then opens its own original selection; newer unsaved work is retained.
 Dashboard links carry the output identity so reloads resume the correct draft.
+
+### Words printed on moving surfaces
+
+For a short continuous shot with dark lettering on a plain light card or sign, use
+`replace-surface-text` with the selected plan and replacement text. Install the
+`surface` extra for local word recognition and tracking. Supply the original word
+when there is more than one readable label. Inspect the preview at the reveal and
+at both ends of the track. The first version supports translation, modest rotation
+and scale. It cannot reconstruct folded paper, occlusion or patterned backgrounds.
+
+Keep the resulting plan ID. On reopening, call the same operation with the new
+text to reuse its source-time geometry. Dialogue cues, trims and export settings
+remain independently editable. No frames are sent to a model provider.

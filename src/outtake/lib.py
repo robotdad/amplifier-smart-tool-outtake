@@ -760,6 +760,7 @@ class Outtake:
             "profile",
             "audio",
             "overlay",
+            "surface_text",
             "title",
             "cues",
             "captions_enabled",
@@ -783,6 +784,36 @@ class Outtake:
         revised = Plan.model_validate(values)
         self._check_duration(revised)
         return self._retain(revised)
+
+    def replace_surface_text(self, plan, text, original=None):
+        """Read and track printed text locally, or revise a retained track."""
+        from .models import SurfaceText
+        from .surface import track
+
+        plan = Plan.model_validate(plan)
+        budget = Budget(self.settings.limits)
+        path, info = self._validate(plan, budget)
+        if (
+            not isinstance(text, str)
+            or not text.strip()
+            or len(text) > 80
+            or len(text.splitlines()) != 1
+        ):
+            raise OuttakeError(
+                "INVALID_INPUT",
+                "Use one short line of printed text.",
+                "Choose up to 80 characters.",
+            )
+        current = plan.surface_text
+        if current and (
+            original is None
+            or original.casefold() in {current.original.casefold(), current.text.casefold()}
+        ):
+            values = current.model_dump()
+            values["text"] = text
+        else:
+            values = track(path, info, plan, original, text, budget)
+        return self.revise(plan, {"surface_text": SurfaceText.model_validate(values)})
 
     def _check_duration(self, plan):
         if plan.end - plan.start > self.settings.limits.max_duration_seconds:
@@ -1056,6 +1087,18 @@ class Outtake:
             if plan.format != "png":
                 filters += f",fps={rate}:start_time=0"
             filters += "[base]"
+            if plan.surface_text:
+                from .surface import composite_video
+
+                layer = stage / "surface.nut"
+                composite_video(path, stream, plan, first, origin, layer, budget)
+                args += ["-i", str(layer)]
+                filters = filters[filters.index("scale=") :]
+                # NUT retains presentation times but its final packet may have no
+                # duration. Hold that last sample only through the requested end.
+                duration = plan.end + origin - first
+                filters = "[1:v]tpad=stop=-1:stop_mode=clone," + filters.removesuffix("[base]")
+                filters += f",trim=duration={duration:.9f}[base]"
             label = "base"
             if (
                 plan.captions_enabled
@@ -1185,6 +1228,7 @@ class Outtake:
                     "Output exceeds the configured size allowance.",
                     "Shorten the cut or increase max_output_bytes.",
                 )
+            (stage / "surface.nut").unlink(missing_ok=True)
             for overlay_file in stage.glob("overlay-*.png"):
                 overlay_file.unlink()
             # Check again before publication, including source changes during encoding.

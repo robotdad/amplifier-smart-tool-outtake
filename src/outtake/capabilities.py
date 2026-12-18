@@ -50,6 +50,7 @@ OPERATIONS = {
     "inspect": "Inspect and fingerprint one local source: {source}.",
     "plan": "Create a retained plan: {source, start, end, format?, profile?, audio?, frame?, overlay?}.",
     "get-plan": "Load a retained plan: {plan_id}.",
+    "replace-surface-text": "Track and replace printed text on plain moving surfaces: {plan, text, original?}.",
     "revise": "Create a new revision: {plan: <plan object>, changes: {...}}.",
     "validate": "Validate a plan and current source: {plan: <plan object>}.",
     "preview": "Render the exact plan for local review: {plan: <plan object>}.",

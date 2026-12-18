@@ -75,6 +75,29 @@ class TextCue(Overlay):
         return self
 
 
+class SurfaceSample(Value):
+    time: Seconds
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    width: float = Field(gt=0, le=0.8)
+    height: float = Field(gt=0, le=0.4)
+    angle: float = Field(ge=-90, le=90)
+
+
+class SurfaceText(Value):
+    method: Literal["plain-light-v1"] = "plain-light-v1"
+    source_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    original: str = Field(min_length=1, max_length=80)
+    text: str = Field(min_length=1, max_length=80, pattern=r"^[^\r\n]+$")
+    samples: tuple[SurfaceSample, ...] = Field(min_length=2, max_length=750)
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if any(a.time >= b.time for a, b in zip(self.samples, self.samples[1:])):
+            raise ValueError("Surface samples must follow source time.")
+        return self
+
+
 class Source(Value):
     path: str
     sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
@@ -100,6 +123,7 @@ class Plan(Value):
     profile: Literal["mobile", "share", "editing"] = "share"
     audio: Literal["preserve", "mute"] = "preserve"
     overlay: Overlay | None = None
+    surface_text: SurfaceText | None = None
     title: str = Field(default="", max_length=120)
     cues: tuple[TextCue, ...] = Field(default=(), max_length=100)
     captions_enabled: bool = True
@@ -118,6 +142,8 @@ class Plan(Value):
 
     @model_validator(mode="after")
     def valid_range(self):
+        if self.surface_text and self.surface_text.source_sha256 != self.source.sha256:
+            raise ValueError("The surface track belongs to different footage.")
         if not self.start < self.end <= self.source.duration + 0.000001:
             raise ValueError("Require 0 <= start < end <= source duration.")
         if not self.start <= self.frame < self.end:

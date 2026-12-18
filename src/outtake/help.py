@@ -14,6 +14,12 @@ EXTRA_COMMANDS = {
 
 # Example, result, behavior/defaults and recovery guidance for each capability.
 GUIDANCE = {
+    "replace-surface-text": (
+        {"plan": "@plan", "original": "Door", "text": "neuralese"},
+        "An editable plan revision with source-time surface samples.",
+        "Install the surface extra. Reads printed lettering locally on one plain surface in a cut of up to 12 seconds. Omit original to reuse an existing track or select a single readable word. Dialogue cues remain separate.",
+        "If the lettering is ambiguous, specify the original printed word. Review the moving result before saving.",
+    ),
     "finish-workspace-export": (
         {"workspace_id": "plan_<returned-id>", "artifact_id": "export_<returned-id>"},
         "The export's workspace_id and editable plan.",
@@ -403,6 +409,8 @@ GUIDANCE.update(
 
 
 PARAMETERS = {
+    "text": "Replacement lettering to paint on the moving surface",
+    "original": "Printed word to locate, or omit to reuse the current track or choose the only recognized word",
     "review_id": "opaque retained review identity",
     "target_kind": "string; plan, artifact or finding",
     "target_id": "retained identity selected for review",
