@@ -206,16 +206,14 @@ def paint(rgb, sample, text):
     draw = ImageDraw.Draw(mask)
     for size in range(42, 5, -1):
         font = ImageFont.load_default(size=size)
-        l, t, r, b = draw.textbbox((0, 0), text, font=font, stroke_width=1)
+        l, t, r, b = draw.textbbox((0, 0), text, font=font)
         if r - l <= erase - 2 and b - t <= 30:
             break
     else:
         fail("That replacement is too long to read on the surface.")
     center = (round((pw - l - r) / 2), round((ph - t - b) / 2))
     for plane, fill in ((image, (24, 21, 22)), (mask, 255)):
-        ImageDraw.Draw(plane).text(
-            center, text, fill=fill, font=font, stroke_width=1
-        )
+        ImageDraw.Draw(plane).text(center, text, fill=fill, font=font)
     # Premultiply before resampling to preserve soft boundaries.
     opacity = np.asarray(mask, dtype=np.float32) / 255
     color = np.asarray(image) * opacity[:, :, None]
