@@ -129,3 +129,25 @@ def test_resolution_metadata_does_not_hash_unselected_sources(tool, monkeypatch)
     assert "sha256" not in details["source"]
     assert details["source"]["width"] == 160
     assert details["source"]["duration"] == 3
+
+
+def test_english_sidecar_lookup_import_and_legacy_priority(fixture_video, tmp_path):
+    folder = tmp_path / "movie"
+    folder.mkdir()
+    path = folder / "source.mkv"
+    shutil.copyfile(fixture_video, path)
+    path.with_suffix(".en.srt").write_text("1\n00:00:00,300 --> 00:00:01,200\nTagged line\n")
+    tool = Outtake(
+        Settings(
+            source_roots=(str(folder),),
+            output_root=str(tmp_path / "output"),
+            state_root=str(tmp_path / "state"),
+        )
+    )
+    sid = source_id(tool)
+    assert tool.source_details(sid)["caption_tracks"][0]["language"] == "eng"
+    assert tool.captions(sid, "Tagged", "sidecar")["hits"][0]["text"] == "Tagged line"
+    plan = tool.import_captions(tool.plan(str(path), 0, 2), track="sidecar")
+    assert plan.cues[0].text == "Tagged line"
+    path.with_suffix(".srt").write_text("1\n00:00:00,300 --> 00:00:01,200\nOriginal line\n")
+    assert tool.captions(sid, "Original", "sidecar")["hits"][0]["text"] == "Original line"

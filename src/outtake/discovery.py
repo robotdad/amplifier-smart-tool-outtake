@@ -142,6 +142,22 @@ def catalog(client, title, scope, limit, scan_limit, budget):
     }
 
 
+def preferred_sidecar(path):
+    """Keep legacy sidecar identity and prefer its original untagged file when present."""
+    for suffix, language in (
+        (".srt", "und"),
+        (".en.srt", "eng"),
+        (".eng.srt", "eng"),
+        (".en.sdh.srt", "eng"),
+        (".en.hi.srt", "eng"),
+        (".eng.sdh.srt", "eng"),
+    ):
+        candidate = path.with_suffix(suffix)
+        if candidate.is_file():
+            return candidate, language
+    return None, "und"
+
+
 def details(client, source_id, budget, fingerprint_source=True):
     path = source_path(client, source_id)
     info = probe(path, budget)
@@ -163,10 +179,10 @@ def details(client, source_id, budget, fingerprint_source=True):
             "color_transfer": stream.get("color_transfer", "unspecified"),
         }
     tracks = []
-    sidecar = path.with_suffix(".srt")
-    if sidecar.exists():
+    sidecar, language = preferred_sidecar(path)
+    if sidecar is not None:
         client._source(str(sidecar))
-        tracks.append({"id": "sidecar", "kind": "text", "language": "und"})
+        tracks.append({"id": "sidecar", "kind": "text", "language": language})
     for stream in info["streams"]:
         if stream["codec_type"] == "subtitle":
             tracks.append(
@@ -313,11 +329,8 @@ def captions(client, source_id, query, track, offset, limit, budget, interval=No
     info = probe(path, budget)
     language, caption_path = "und", None
     if track == "sidecar":
-        caption_path = (
-            client._source(str(path.with_suffix(".srt")))
-            if path.with_suffix(".srt").exists()
-            else None
-        )
+        sidecar, language = preferred_sidecar(path)
+        caption_path = client._source(str(sidecar)) if sidecar is not None else None
         if caption_path is None:
             raise OuttakeError(
                 "MISSING_TEXT_CAPTIONS",

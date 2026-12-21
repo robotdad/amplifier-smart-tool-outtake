@@ -49,11 +49,12 @@ def tracks(path, info):
         for s in info["streams"]
         if s["codec_type"] == "subtitle" and s.get("codec_name") in TEXT_CODECS | IMAGE_CODECS
     ]
-    if path.with_suffix(".srt").exists():
+    sidecar, language = discovery.preferred_sidecar(path)
+    if sidecar is not None:
         result.append(
             {
                 "id": "sidecar",
-                "language": "und",
+                "language": language,
                 "default": False,
                 "kind": "text",
                 "codec": "subrip",

@@ -149,7 +149,7 @@ GUIDANCE = {
             "limit": 20,
         },
         "Caption evidence with matching text, start/end, track, language, offset and fingerprint.",
-        "Searches existing text only: embedded stream:N or same-basename UTF-8 SRT sidecar. List tracks first. No implicit OCR or transcription; offset is added in seconds.",
+        "Searches existing text only: embedded stream:N or matching UTF-8 SRT sidecar (untagged first, then English language-tagged variants). List tracks first. No implicit OCR or transcription; offset is added in seconds.",
         "MISSING_TEXT_CAPTIONS does not prevent generic clipping. Use explicit image import/conversion if desired. A match anchors dialogue but does not establish complete scene boundaries.",
     ),
     "find": (
