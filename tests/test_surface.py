@@ -9,6 +9,21 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 from outtake import Outtake
 
 
+def test_long_replacement_stays_inside_tracked_ink():
+    np = pytest.importorskip("numpy")
+    pytest.importorskip("cv2")
+    from outtake.models import SurfaceSample
+    from outtake.surface import paint
+
+    sample = SurfaceSample(time=0, x=0.5, y=0.5, width=0.20, height=0.12, angle=0)
+    frame = np.full((200, 400, 3), 245, dtype=np.uint8)
+    result = paint(frame, sample, "NEURALESE")
+    y, x = np.where(result[:, :, 0] < 100)
+    assert x.size > 30
+    assert 160 <= x.min() < x.max() <= 240
+    assert 88 <= y.min() < y.max() <= 112
+
+
 def test_moving_word_survives_export_reopen_and_trim(tmp_path):
     pytest.importorskip("rapidocr_onnxruntime")
     source = tmp_path / "source"

@@ -181,7 +181,7 @@ def paint(rgb, sample, text):
     cv, np = dependencies()
     height, width = rgb.shape[:2]
     w, h = sample.width * width, sample.height * height
-    # The central rectangle restores old ink. The wider canvas allows longer words.
+    # The tracked ink rectangle is the known printable area on a moving surface.
     pw, ph = 256, 96
     scale = h / 32
     erase = min(220, max(4, round(w / scale)))
@@ -203,14 +203,18 @@ def paint(rgb, sample, text):
     mask = Image.new("L", (pw, ph))
     ImageDraw.Draw(mask).rectangle((x, y, x + erase - 1, y + 31), fill=255)
     image = Image.fromarray(patch)
-    font = ImageFont.load_default(size=42)
-    if font.getlength(text) > pw - 12:
-        font = ImageFont.load_default(size=max(1, int(42 * (pw - 12) / font.getlength(text))))
-    if font.size < 10:
+    draw = ImageDraw.Draw(mask)
+    for size in range(42, 5, -1):
+        font = ImageFont.load_default(size=size)
+        l, t, r, b = draw.textbbox((0, 0), text, font=font, stroke_width=1)
+        if r - l <= erase - 2 and b - t <= 30:
+            break
+    else:
         fail("That replacement is too long to read on the surface.")
+    center = (round((pw - l - r) / 2), round((ph - t - b) / 2))
     for plane, fill in ((image, (24, 21, 22)), (mask, 255)):
         ImageDraw.Draw(plane).text(
-            (pw / 2, ph / 2), text, fill=fill, font=font, anchor="mm", stroke_width=1
+            center, text, fill=fill, font=font, stroke_width=1
         )
     # Premultiply before resampling to preserve soft boundaries.
     opacity = np.asarray(mask, dtype=np.float32) / 255
